@@ -3,6 +3,7 @@ package com.budgetapp.tracker.service
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import com.budgetapp.tracker.BudgetApp
+import com.budgetapp.tracker.data.parser.ParserDebugLog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -24,6 +25,14 @@ class TransactionNotificationListener : NotificationListenerService() {
 
         val packageName = sbn.packageName
         if (packageName == applicationContext.packageName) return
+
+        ParserDebugLog.logNotificationRaw(
+            packageName = packageName,
+            title = title,
+            text = text,
+            bigText = bigText,
+            combined = combined
+        )
 
         val app = applicationContext as BudgetApp
         val appLabel = runCatching {

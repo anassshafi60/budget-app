@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.provider.Telephony
 import com.budgetapp.tracker.BudgetApp
+import com.budgetapp.tracker.data.parser.ParserDebugLog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -23,6 +24,8 @@ class SmsTransactionReceiver : BroadcastReceiver() {
         for (sms in messages) {
             val sender = sms.originatingAddress ?: continue
             val body = sms.messageBody ?: continue
+
+            ParserDebugLog.logSmsRaw(sender = sender, body = body)
 
             scope.launch {
                 val parsed = app.repository.parseSms(sender, body) ?: return@launch

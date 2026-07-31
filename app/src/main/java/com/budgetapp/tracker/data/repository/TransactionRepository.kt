@@ -8,6 +8,7 @@ import com.budgetapp.tracker.data.entity.ParserPattern
 import com.budgetapp.tracker.data.entity.Transaction
 import com.budgetapp.tracker.data.entity.TransactionDirection
 import com.budgetapp.tracker.data.parser.ParsedTransaction
+import com.budgetapp.tracker.data.parser.ParserDebugLog
 import com.budgetapp.tracker.data.parser.TransactionParser
 import kotlinx.coroutines.flow.Flow
 import java.util.Calendar
@@ -73,16 +74,44 @@ class TransactionRepository(
         val pattern = parserPatternDao.findByPackage(packageName)
             ?: parserPatternDao.getEnabledPatterns().firstOrNull { it.packageName == packageName }
         val source = pattern?.sourceName ?: appLabel
-        return TransactionParser.parse(text, source, pattern)
-            ?: TransactionParser.parseWithDefaults(text, source)
+        val withPattern = TransactionParser.parse(text, source, pattern)
+        if (withPattern != null) {
+            ParserDebugLog.logParseResult(
+                channel = "notification",
+                matchLabel = ParserDebugLog.notificationMatchLabel(pattern, usedCustomPattern = true, parsed = withPattern),
+                result = withPattern
+            )
+            return withPattern
+        }
+        val withDefaults = TransactionParser.parseWithDefaults(text, source)
+        ParserDebugLog.logParseResult(
+            channel = "notification",
+            matchLabel = ParserDebugLog.notificationMatchLabel(pattern, usedCustomPattern = false, parsed = withDefaults),
+            result = withDefaults
+        )
+        return withDefaults
     }
 
     suspend fun parseSms(sender: String, body: String): ParsedTransaction? {
         val patterns = parserPatternDao.getEnabledPatterns()
         val pattern = patterns.firstOrNull { TransactionParser.matchesSmsSender(sender, it) }
         val source = pattern?.sourceName ?: sender
-        return TransactionParser.parse(body, source, pattern)
-            ?: TransactionParser.parseWithDefaults(body, source)
+        val withPattern = TransactionParser.parse(body, source, pattern)
+        if (withPattern != null) {
+            ParserDebugLog.logParseResult(
+                channel = "sms",
+                matchLabel = ParserDebugLog.smsMatchLabel(pattern, usedCustomPattern = true, parsed = withPattern),
+                result = withPattern
+            )
+            return withPattern
+        }
+        val withDefaults = TransactionParser.parseWithDefaults(body, source)
+        ParserDebugLog.logParseResult(
+            channel = "sms",
+            matchLabel = ParserDebugLog.smsMatchLabel(pattern, usedCustomPattern = false, parsed = withDefaults),
+            result = withDefaults
+        )
+        return withDefaults
     }
 
     // --- Reports ---
